@@ -1,0 +1,74 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ligar ao router",
+        "description": "O telnet tem de estar ativo no router. Se não os alterou, o nome de utilizador e a palavra-passe são ambos `meo`.",
+        "data": {
+          "host": "Endereço",
+          "port": "Porta",
+          "username": "Nome de utilizador",
+          "password": "Palavra-passe"
+        }
+      },
+      "devices": {
+        "title": "Dispositivos a seguir",
+        "data": {
+          "tracked_devices": "Dispositivos a seguir",
+          "scan_interval": "Intervalo de atualização",
+          "consider_home": "Considerar em casa"
+        },
+        "data_description": {
+          "tracked_devices": "Escolha entre os dispositivos ligados ou escreva o endereço MAC de um dispositivo que não esteja ligado neste momento. Ao retirar um dispositivo desta lista, a respetiva entidade é eliminada.",
+          "consider_home": "Tempo de espera, desde a última deteção, até marcar um dispositivo como ausente."
+        }
+      },
+      "reconfigure": {
+        "title": "Alterar dados de ligação",
+        "data": {
+          "host": "Endereço",
+          "port": "Porta",
+          "username": "Nome de utilizador",
+          "password": "Palavra-passe"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Iniciar sessão novamente",
+        "description": "O router rejeitou o nome de utilizador ou a palavra-passe guardados.",
+        "data": {
+          "username": "Nome de utilizador",
+          "password": "Palavra-passe"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Não foi possível obter uma resposta válida do router. Verifique o endereço e a porta, se o telnet está ativo, e o nome de utilizador e a palavra-passe.",
+      "invalid_auth": "O router rejeitou o nome de utilizador ou a palavra-passe.",
+      "invalid_mac": "Introduza endereços MAC no formato AA:BB:CC:DD:EE:FF."
+    },
+    "abort": {
+      "already_configured": "Este router já está configurado.",
+      "reconfigure_successful": "Dados de ligação atualizados.",
+      "reauth_successful": "Início de sessão atualizado."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Dispositivos a seguir",
+        "data": {
+          "tracked_devices": "Dispositivos a seguir",
+          "scan_interval": "Intervalo de atualização",
+          "consider_home": "Considerar em casa"
+        },
+        "data_description": {
+          "tracked_devices": "Escolha entre os dispositivos ligados ou escreva o endereço MAC de um dispositivo que não esteja ligado neste momento. Ao retirar um dispositivo desta lista, a respetiva entidade é eliminada.",
+          "consider_home": "Tempo de espera, desde a última deteção, até marcar um dispositivo como ausente."
+        }
+      }
+    },
+    "error": {
+      "invalid_mac": "Introduza endereços MAC no formato AA:BB:CC:DD:EE:FF."
+    }
+  }
+}

@@ -16,45 +16,33 @@ Repository:<br/>
 Category:<br/>
 `Integration`
 
+Restart Home Assistant after installing. Requires Home Assistant 2025.8 or newer.
+
 ### Configuration
 
-#### Add the following to the `configuration.yaml`:
+Everything is managed from the Home Assistant UI, in `Settings > Devices & services`.
 
-```
-device_tracker:
-  - platform: fgw_router
-    host: 192.168.1.254
-    port: 23
-    username: !secret fgw_router_username
-    password: !secret fgw_router_password
-    interval_seconds: 60
-    new_device_defaults:
-      track_new_devices: false
-```
+- **Add the router:** choose `Add integration`, search for `MEO Fiber Gateway`, and enter the
+  connection details. Telnet must be enabled on the router. The default username and password
+  are both `meo`.
+- **Choose devices:** select which of the connected devices to track, or type the MAC address of
+  a device that is offline. To change the selection, the update interval or the time before a
+  device is marked as away, open the integration's options (`Configure` or the cog icon).
+- **Rename a device or change its icon:** open its entity's settings.
+- **Change the host or credentials:** choose `Reconfigure` from the integration's menu.
+- **Remove:** choose `Delete` from the integration's menu.
 
-#### Update your `secrets.yaml`:
+### Upgrading from 1.x
 
-If you haven't changed the default credentials, these are the default ones
+The YAML configuration is no longer used. To keep the same entity IDs, clean up **before** adding
+the integration in the UI:
 
-```
-fgw_router_username: meo
-fgw_router_password: meo
-```
+1. Note which devices have `track: true` in `known_devices.yaml`, and their names.
+2. Remove the `platform: fgw_router` block from `configuration.yaml`, and the
+   `fgw_router_*` entries from `secrets.yaml`.
+3. Remove this router's devices from `known_devices.yaml`.
+4. Update the component, restart Home Assistant, and add the integration as described above.
 
-#### Edit `known_devices.yaml`:
-
-This file gets populated over time, as devices are tracked by the router. 
-Change the devices you're interested in tracking to `track: true`.
-
-```
-ea_60_b2_1b_cd_23:
-  name: ea_60_b2_1b_cd_23
-  mac: EA:60:B2:1B:CD:23
-  icon:
-  picture:
-  track: true
-```
-
-#### Restart Home assistant
-
-Restart so the changes can take place.
+New entities are named after the MAC address, for example `device_tracker.ea_60_b2_1b_cd_23`.
+If you had changed an entity ID in `known_devices.yaml`, change it to match in the entity's
+settings, so that people and automations keep working.
