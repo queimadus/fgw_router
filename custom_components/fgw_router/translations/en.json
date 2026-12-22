@@ -15,11 +15,13 @@
         "title": "Devices to track",
         "data": {
           "tracked_devices": "Tracked devices",
+          "ignore_randomized": "Ignore randomized hardware addresses",
           "scan_interval": "Update interval",
           "consider_home": "Consider home"
         },
         "data_description": {
           "tracked_devices": "Pick from the connected devices, or type the MAC address of a device that is currently offline. Removing a device from this list deletes its entity.",
+          "ignore_randomized": "Leave randomized (private) MAC addresses out of the list. Many phones use one by default, so they will be left out too unless you turn that off for your Wi-Fi network on the phone. Devices already selected are kept.",
           "consider_home": "How long to wait before marking a device as away after it was last seen."
         }
       },
@@ -44,7 +46,8 @@
     "error": {
       "cannot_connect": "Could not get a valid response from the router. Check the host and port, that telnet is enabled, and the username and password.",
       "invalid_auth": "The router rejected the username or password.",
-      "invalid_mac": "Enter MAC addresses like AA:BB:CC:DD:EE:FF."
+      "invalid_mac": "Enter MAC addresses like AA:BB:CC:DD:EE:FF.",
+      "list_updated": "The device list was updated. Review your selection and submit again."
     },
     "abort": {
       "already_configured": "This router is already configured.",
@@ -58,17 +61,20 @@
         "title": "Devices to track",
         "data": {
           "tracked_devices": "Tracked devices",
+          "ignore_randomized": "Ignore randomized hardware addresses",
           "scan_interval": "Update interval",
           "consider_home": "Consider home"
         },
         "data_description": {
           "tracked_devices": "Pick from the connected devices, or type the MAC address of a device that is currently offline. Removing a device from this list deletes its entity.",
+          "ignore_randomized": "Leave randomized (private) MAC addresses out of the list. Many phones use one by default, so they will be left out too unless you turn that off for your Wi-Fi network on the phone. Devices already selected are kept.",
           "consider_home": "How long to wait before marking a device as away after it was last seen."
         }
       }
     },
     "error": {
-      "invalid_mac": "Enter MAC addresses like AA:BB:CC:DD:EE:FF."
+      "invalid_mac": "Enter MAC addresses like AA:BB:CC:DD:EE:FF.",
+      "list_updated": "The device list was updated. Review your selection and submit again."
     }
   }
 }

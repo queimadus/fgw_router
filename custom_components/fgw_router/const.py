@@ -3,6 +3,7 @@
 DOMAIN = "fgw_router"
 
 CONF_CONSIDER_HOME = "consider_home"
+CONF_IGNORE_RANDOMIZED = "ignore_randomized"
 CONF_TRACKED_DEVICES = "tracked_devices"
 
 DEFAULT_HOST = "192.168.1.254"
