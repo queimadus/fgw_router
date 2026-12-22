@@ -28,6 +28,10 @@ Everything is managed from the Home Assistant UI, in `Settings > Devices & servi
 - **Choose devices:** select which of the connected devices to track, or type the MAC address of
   a device that is offline. To change the selection, the update interval or the time before a
   device is marked as away, open the integration's options (`Configure` or the cog icon).
+- **Ignore randomized hardware addresses:** tick this option to leave randomized (private) MAC
+  addresses out of the device list. Many phones use one by default. To track such a phone by its
+  real address, turn off the private or randomized address for your Wi-Fi network on the phone.
+  Devices you already selected are kept.
 - **Rename a device or change its icon:** open its entity's settings.
 - **Change the host or credentials:** choose `Reconfigure` from the integration's menu.
 - **Remove:** choose `Delete` from the integration's menu.

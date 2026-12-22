@@ -23,6 +23,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -37,6 +38,7 @@ from homeassistant.helpers.selector import (
 
 from .const import (
     CONF_CONSIDER_HOME,
+    CONF_IGNORE_RANDOMIZED,
     CONF_TRACKED_DEVICES,
     DEFAULT_CONSIDER_HOME,
     DEFAULT_HOST,
@@ -105,12 +107,20 @@ def _known_names(hass: HomeAssistant) -> dict[str, str]:
     return names
 
 
+def _is_randomized(mac: str) -> bool:
+    """Return if the address is locally administered, as randomized ones are."""
+    return bool(int(mac[:2], 16) & 0b10)
+
+
 @callback
 def _options_schema(
     hass: HomeAssistant, connected: set[str], options: Mapping[str, Any]
 ) -> vol.Schema:
     """Return the form to select devices, filled in with the given options."""
     tracked = options.get(CONF_TRACKED_DEVICES, [])
+    ignore_randomized = options.get(CONF_IGNORE_RANDOMIZED, False)
+    if ignore_randomized:
+        connected = {mac for mac in connected if not _is_randomized(mac)}
     names = _known_names(hass)
     choices = []
     for mac in connected.union(tracked):
@@ -130,6 +140,9 @@ def _options_schema(
                 )
             ),
             vol.Required(
+                CONF_IGNORE_RANDOMIZED, default=ignore_randomized
+            ): BooleanSelector(),
+            vol.Required(
                 CONF_SCAN_INTERVAL,
                 default=options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
             ): _seconds(10),
@@ -141,8 +154,13 @@ def _options_schema(
     )
 
 
-def _normalize_options(user_input: dict[str, Any]) -> dict[str, str]:
-    """Normalize the MAC addresses in place, and return any form errors."""
+def _validate_options(
+    user_input: dict[str, Any], connected: set[str], ignored_randomized: bool
+) -> dict[str, str]:
+    """Normalize the MAC addresses in place, and return any form errors.
+
+    ignored_randomized is the setting that the submitted form was shown with.
+    """
     # dict.fromkeys removes duplicates while keeping the order
     macs = list(
         dict.fromkeys(
@@ -150,9 +168,14 @@ def _normalize_options(user_input: dict[str, Any]) -> dict[str, str]:
         )
     )
     user_input[CONF_TRACKED_DEVICES] = macs
-    if all(_MAC_REGEX.fullmatch(mac) for mac in macs):
-        return {}
-    return {CONF_TRACKED_DEVICES: "invalid_mac"}
+    if not all(_MAC_REGEX.fullmatch(mac) for mac in macs):
+        return {CONF_TRACKED_DEVICES: "invalid_mac"}
+    # The form can't update while it is open, so show it again with the new list
+    if user_input[CONF_IGNORE_RANDOMIZED] != ignored_randomized and any(
+        _is_randomized(mac) for mac in connected.difference(macs)
+    ):
+        return {"base": "list_updated"}
+    return {}
 
 
 class FGWConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -162,6 +185,7 @@ class FGWConfigFlow(ConfigFlow, domain=DOMAIN):
         """Initialize the flow."""
         self._data: dict[str, Any] = {}
         self._connected: set[str] = set()
+        self._ignored_randomized = False
 
     @staticmethod
     @callback
@@ -211,11 +235,14 @@ class FGWConfigFlow(ConfigFlow, domain=DOMAIN):
         """Ask which devices to track."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            errors = _normalize_options(user_input)
+            errors = _validate_options(
+                user_input, self._connected, self._ignored_randomized
+            )
             if not errors:
                 return self.async_create_entry(
                     title="MEO Fiber Gateway", data=self._data, options=user_input
                 )
+            self._ignored_randomized = user_input[CONF_IGNORE_RANDOMIZED]
 
         return self.async_show_form(
             step_id="devices",
@@ -278,24 +305,26 @@ class FGWConfigFlow(ConfigFlow, domain=DOMAIN):
 class FGWOptionsFlow(OptionsFlowWithReload):
     """Handle changing the tracked devices and polling settings."""
 
+    _ignored_randomized: bool
+
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Show the options form."""
+        # There is no runtime data if the router was unreachable since startup
+        coordinator = getattr(self.config_entry, "runtime_data", None)
+        connected = coordinator.data if coordinator else set()
+
         errors: dict[str, str] = {}
         if user_input is not None:
-            errors = _normalize_options(user_input)
+            errors = _validate_options(user_input, connected, self._ignored_randomized)
             if not errors:
                 return self.async_create_entry(data=user_input)
 
-        # There is no runtime data if the router was unreachable since startup
-        coordinator = getattr(self.config_entry, "runtime_data", None)
+        options = user_input or self.config_entry.options
+        self._ignored_randomized = options.get(CONF_IGNORE_RANDOMIZED, False)
         return self.async_show_form(
             step_id="init",
-            data_schema=_options_schema(
-                self.hass,
-                coordinator.data if coordinator else set(),
-                user_input or self.config_entry.options,
-            ),
+            data_schema=_options_schema(self.hass, connected, options),
             errors=errors,
         )
