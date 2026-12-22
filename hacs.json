@@ -1,3 +1,4 @@
 {
-  "name": "fgw_router"
+  "name": "MEO Fiber Gateway",
+  "homeassistant": "2025.8.0"
 }
