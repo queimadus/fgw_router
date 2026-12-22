@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect to the router",
-        "description": "Telnet must be enabled on the router. Unless you changed them, the username and password are both `meo`.",
+        "description": "Telnet must be enabled on the router. Unless you changed them, the username and password are both `meo`.\n\nConnecting can take over 10 seconds, because the names of the devices are read too.",
         "data": {
           "host": "Host",
           "port": "Port",
@@ -16,12 +16,14 @@
         "data": {
           "tracked_devices": "Tracked devices",
           "ignore_randomized": "Ignore randomized hardware addresses",
+          "include_lan": "Include wired devices and other access points",
           "scan_interval": "Update interval",
           "consider_home": "Consider home"
         },
         "data_description": {
-          "tracked_devices": "Pick from the connected devices, or type the MAC address of a device that is currently offline. Removing a device from this list deletes its entity.",
+          "tracked_devices": "Pick from the listed devices, or type the MAC address of another one. Removing a device from this list deletes its entity.\n\nEach tracker gets the name that the device gave to the router, or its MAC address if there is none. Names are saved when you submit this form. If a device changes its name later, open the options and submit again. Names you set yourself in Home Assistant are kept.",
           "ignore_randomized": "Leave randomized (private) MAC addresses out of the list. Many phones use one by default, so they will be left out too unless you turn that off for your Wi-Fi network on the phone. Devices already selected are kept.",
+          "include_lan": "Also track devices that are connected by cable, through a MEO extender or through another access point, as long as they get their address from this router. Before turning this on:\n- It applies to all selected devices. The router may take an hour or more to notice that a device has left, and it counts as home until then.\n- Leave it off if another integration already tracks the devices on your other access points. Otherwise, a person can stay home here after the other integration has marked them as away.\n- It makes the router run a slow command (over 10 seconds) every 5 minutes. When off, that command only runs when you add the router or open these options.\n- IP addresses are only available when this is on.",
           "consider_home": "How long to wait before marking a device as away after it was last seen."
         }
       },
@@ -59,20 +61,24 @@
     "step": {
       "init": {
         "title": "Devices to track",
+        "description": "The devices and their names are read from the router each time you open this form, which can take over 10 seconds.",
         "data": {
           "tracked_devices": "Tracked devices",
           "ignore_randomized": "Ignore randomized hardware addresses",
+          "include_lan": "Include wired devices and other access points",
           "scan_interval": "Update interval",
           "consider_home": "Consider home"
         },
         "data_description": {
-          "tracked_devices": "Pick from the connected devices, or type the MAC address of a device that is currently offline. Removing a device from this list deletes its entity.",
+          "tracked_devices": "Pick from the listed devices, or type the MAC address of another one. Removing a device from this list deletes its entity.\n\nEach tracker gets the name that the device gave to the router, or its MAC address if there is none. Names are saved when you submit this form. If a device changes its name later, open the options and submit again. Names you set yourself in Home Assistant are kept.",
           "ignore_randomized": "Leave randomized (private) MAC addresses out of the list. Many phones use one by default, so they will be left out too unless you turn that off for your Wi-Fi network on the phone. Devices already selected are kept.",
+          "include_lan": "Also track devices that are connected by cable, through a MEO extender or through another access point, as long as they get their address from this router. Before turning this on:\n- It applies to all selected devices. The router may take an hour or more to notice that a device has left, and it counts as home until then.\n- Leave it off if another integration already tracks the devices on your other access points. Otherwise, a person can stay home here after the other integration has marked them as away.\n- It makes the router run a slow command (over 10 seconds) every 5 minutes. When off, that command only runs when you add the router or open these options.\n- IP addresses are only available when this is on.",
           "consider_home": "How long to wait before marking a device as away after it was last seen."
         }
       }
     },
     "error": {
+      "cannot_connect": "The router could not be read, so only the devices that are already selected are listed. You can still change the settings.",
       "invalid_mac": "Enter MAC addresses like AA:BB:CC:DD:EE:FF.",
       "list_updated": "The device list was updated. Review your selection and submit again."
     }

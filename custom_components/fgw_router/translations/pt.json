@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Ligar ao router",
-        "description": "O telnet tem de estar ativo no router. Se não os alterou, o nome de utilizador e a palavra-passe são ambos `meo`.",
+        "description": "O telnet tem de estar ativo no router. Se não os alterou, o nome de utilizador e a palavra-passe são ambos `meo`.\n\nA ligação pode demorar mais de 10 segundos, porque os nomes dos dispositivos também são lidos.",
         "data": {
           "host": "Endereço",
           "port": "Porta",
@@ -16,12 +16,14 @@
         "data": {
           "tracked_devices": "Dispositivos a seguir",
           "ignore_randomized": "Ignorar endereços de hardware aleatórios",
+          "include_lan": "Incluir dispositivos por cabo e outros pontos de acesso",
           "scan_interval": "Intervalo de atualização",
           "consider_home": "Considerar em casa"
         },
         "data_description": {
-          "tracked_devices": "Escolha entre os dispositivos ligados ou escreva o endereço MAC de um dispositivo que não esteja ligado neste momento. Ao retirar um dispositivo desta lista, a respetiva entidade é eliminada.",
+          "tracked_devices": "Escolha entre os dispositivos apresentados ou escreva o endereço MAC de outro. Ao retirar um dispositivo desta lista, a respetiva entidade é eliminada.\n\nCada entidade recebe o nome que o dispositivo indicou ao router ou, se não houver, o endereço MAC. Os nomes são guardados ao submeter este formulário. Se um dispositivo mudar de nome mais tarde, abra as opções e submeta novamente. Os nomes que definir no Home Assistant são mantidos.",
           "ignore_randomized": "Não mostrar na lista os endereços MAC aleatórios (privados). Muitos telemóveis usam um por predefinição e, por isso, também não aparecem, a menos que desative essa opção no telemóvel para a sua rede Wi-Fi. Os dispositivos já selecionados são mantidos.",
+          "include_lan": "Seguir também os dispositivos ligados por cabo, através de um extensor MEO ou de outro ponto de acesso, desde que obtenham o endereço a partir deste router. Antes de ativar:\n- Aplica-se a todos os dispositivos selecionados. O router pode demorar uma hora ou mais a detetar que um dispositivo saiu e, até lá, este é considerado em casa.\n- Deixe desativado se outra integração já segue os dispositivos dos outros pontos de acesso. Caso contrário, uma pessoa pode continuar em casa aqui depois de a outra integração a ter marcado como ausente.\n- Faz com que o router execute um comando lento (mais de 10 segundos) a cada 5 minutos. Quando está desativado, esse comando só é executado ao adicionar o router ou ao abrir estas opções.\n- Os endereços IP só estão disponíveis quando esta opção está ativa.",
           "consider_home": "Tempo de espera, desde a última deteção, até marcar um dispositivo como ausente."
         }
       },
@@ -59,20 +61,24 @@
     "step": {
       "init": {
         "title": "Dispositivos a seguir",
+        "description": "Os dispositivos e os respetivos nomes são lidos do router sempre que abre este formulário, o que pode demorar mais de 10 segundos.",
         "data": {
           "tracked_devices": "Dispositivos a seguir",
           "ignore_randomized": "Ignorar endereços de hardware aleatórios",
+          "include_lan": "Incluir dispositivos por cabo e outros pontos de acesso",
           "scan_interval": "Intervalo de atualização",
           "consider_home": "Considerar em casa"
         },
         "data_description": {
-          "tracked_devices": "Escolha entre os dispositivos ligados ou escreva o endereço MAC de um dispositivo que não esteja ligado neste momento. Ao retirar um dispositivo desta lista, a respetiva entidade é eliminada.",
+          "tracked_devices": "Escolha entre os dispositivos apresentados ou escreva o endereço MAC de outro. Ao retirar um dispositivo desta lista, a respetiva entidade é eliminada.\n\nCada entidade recebe o nome que o dispositivo indicou ao router ou, se não houver, o endereço MAC. Os nomes são guardados ao submeter este formulário. Se um dispositivo mudar de nome mais tarde, abra as opções e submeta novamente. Os nomes que definir no Home Assistant são mantidos.",
           "ignore_randomized": "Não mostrar na lista os endereços MAC aleatórios (privados). Muitos telemóveis usam um por predefinição e, por isso, também não aparecem, a menos que desative essa opção no telemóvel para a sua rede Wi-Fi. Os dispositivos já selecionados são mantidos.",
+          "include_lan": "Seguir também os dispositivos ligados por cabo, através de um extensor MEO ou de outro ponto de acesso, desde que obtenham o endereço a partir deste router. Antes de ativar:\n- Aplica-se a todos os dispositivos selecionados. O router pode demorar uma hora ou mais a detetar que um dispositivo saiu e, até lá, este é considerado em casa.\n- Deixe desativado se outra integração já segue os dispositivos dos outros pontos de acesso. Caso contrário, uma pessoa pode continuar em casa aqui depois de a outra integração a ter marcado como ausente.\n- Faz com que o router execute um comando lento (mais de 10 segundos) a cada 5 minutos. Quando está desativado, esse comando só é executado ao adicionar o router ou ao abrir estas opções.\n- Os endereços IP só estão disponíveis quando esta opção está ativa.",
           "consider_home": "Tempo de espera, desde a última deteção, até marcar um dispositivo como ausente."
         }
       }
     },
     "error": {
+      "cannot_connect": "Não foi possível ler os dados do router, por isso só são apresentados os dispositivos já selecionados. Pode alterar as definições na mesma.",
       "invalid_mac": "Introduza endereços MAC no formato AA:BB:CC:DD:EE:FF.",
       "list_updated": "A lista de dispositivos foi atualizada. Reveja a seleção e submeta novamente."
     }

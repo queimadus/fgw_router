@@ -32,9 +32,32 @@ Everything is managed from the Home Assistant UI, in `Settings > Devices & servi
   addresses out of the device list. Many phones use one by default. To track such a phone by its
   real address, turn off the private or randomized address for your Wi-Fi network on the phone.
   Devices you already selected are kept.
+- **Device names:** each tracker gets the name that the device gave to the router, or its MAC
+  address if there is none. Entity IDs are always based on the MAC address. Names are read when you
+  add the router or open the options, and saved when you submit. If a device changes its name
+  later, open the options and submit again. Names you set yourself in Home Assistant are kept.
+- **Include wired devices and other access points:** off by default. Tick this option to also track
+  devices that aren't on the router's own Wi-Fi but get their address from it by DHCP. Read the
+  limitations below first.
 - **Rename a device or change its icon:** open its entity's settings.
 - **Change the host or credentials:** choose `Reconfigure` from the integration's menu.
 - **Remove:** choose `Delete` from the integration's menu.
+
+### Limitations
+
+Device names, IP addresses and devices outside the router's own Wi-Fi come from the router's DHCP
+table. Reading it takes the router over 10 seconds, so it is done as little as possible:
+
+| | Option off (default) | Option on |
+| --- | --- | --- |
+| Devices tracked | The router's own Wi-Fi | Also wired devices, MEO extenders and other access points |
+| DHCP table is read | When you add the router or open the options | Also when the integration loads, and every 5 minutes |
+| Time until away | About 3 to 4 minutes, with the default settings | Can be an hour or more, for all selected devices |
+| IP address attribute | No | Yes |
+
+Leave the option off if another integration already tracks the devices on your other access points.
+A person is home if any of their trackers says so, so a slow tracker here would hide that the other
+integration has marked them as away. Add both trackers to the person instead.
 
 ### Upgrading from 1.x
 
@@ -50,6 +73,6 @@ integration in the UI. Otherwise the old entities keep their IDs and the new one
    delete it.
 5. Update the component, restart Home Assistant, and add the integration as described above.
 
-New entities are named after the MAC address, for example `device_tracker.ea_60_b2_1b_cd_23`.
+New entity IDs are based on the MAC address, for example `device_tracker.ea_60_b2_1b_cd_23`.
 If you had changed an entity ID in `known_devices.yaml`, change it to match in the entity's
 settings, so that people and automations keep working.
