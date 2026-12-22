@@ -1,7 +1,7 @@
 # fgw_router
 Home Assistant device_tracker implementation for Altice Fiber Gateway GR241AG
 
-![router](https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQbkuz3EpT-XWHLZlPKgxVSAcrZgd8pn8j7yg&usqp=CAU)
+<img src="images/router.jpeg" alt="MEO Fiber Gateway router" height="300">
 
 ### Installation
 It's recommended to install this via [HACS](https://github.com/custom-components/hacs).
@@ -38,14 +38,17 @@ Everything is managed from the Home Assistant UI, in `Settings > Devices & servi
 
 ### Upgrading from 1.x
 
-The YAML configuration is no longer used. To keep the same entity IDs, clean up **before** adding
-the integration in the UI:
+The YAML configuration is no longer used. Remove the old configuration **before** adding the
+integration in the UI. Otherwise the old entities keep their IDs and the new ones get a `_2` suffix.
 
-1. Note which devices have `track: true` in `known_devices.yaml`, and their names.
-2. Remove the `platform: fgw_router` block from `configuration.yaml`, and the
-   `fgw_router_*` entries from `secrets.yaml`.
-3. Remove this router's devices from `known_devices.yaml`.
-4. Update the component, restart Home Assistant, and add the integration as described above.
+1. Back up `configuration.yaml`, `secrets.yaml` and `known_devices.yaml`.
+2. In `known_devices.yaml`, note the devices with `track: true`, their names and any entity IDs
+   you customised.
+3. Remove the `platform: fgw_router` block from `configuration.yaml`, and any `fgw_router_*`
+   entries from `secrets.yaml`.
+4. Delete this router's entries from `known_devices.yaml`. If nothing else uses that file, you can
+   delete it.
+5. Update the component, restart Home Assistant, and add the integration as described above.
 
 New entities are named after the MAC address, for example `device_tracker.ea_60_b2_1b_cd_23`.
 If you had changed an entity ID in `known_devices.yaml`, change it to match in the entity's
