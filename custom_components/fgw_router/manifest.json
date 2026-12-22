@@ -2,8 +2,8 @@
   "domain": "fgw_router",
   "name": "fgw_router",
   "documentation": "https://github.com/queimadus/fgw_router",
-  "version": "1.0.0",
-  "requirements": [],
+  "version": "1.0.1",
+  "requirements": ["standard-telnetlib==3.13.0"],
   "dependencies": [],
   "codeowners": []
 }
