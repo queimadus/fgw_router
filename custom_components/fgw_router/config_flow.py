@@ -1,5 +1,6 @@
 """Config and options flows for the MEO Fiber Gateway integration."""
 
+import asyncio
 from collections.abc import Mapping
 import re
 from typing import Any
@@ -40,7 +41,6 @@ from .const import (
     CONF_CONSIDER_HOME,
     CONF_DEVICE_NAMES,
     CONF_IGNORE_RANDOMIZED,
-    CONF_INCLUDE_LAN,
     CONF_TRACKED_DEVICES,
     DEFAULT_CONSIDER_HOME,
     DEFAULT_HOST,
@@ -50,7 +50,7 @@ from .const import (
     DOMAIN,
 )
 from .coordinator import async_read_router
-from .router import CannotConnect, InvalidAuth, Lease, RouterData
+from .router import CannotConnect, InvalidAuth, RouterData
 
 _MAC_REGEX = re.compile(r"([0-9a-f]{2}:){5}[0-9a-f]{2}")
 
@@ -119,21 +119,16 @@ def _is_randomized(mac: str) -> bool:
 
 def _selectable(router_data: RouterData, options: Mapping[str, Any]) -> set[str]:
     """Return the devices to list with the given options."""
-    macs = router_data.selectable(options.get(CONF_INCLUDE_LAN, False))
     if options.get(CONF_IGNORE_RANDOMIZED, False):
-        return {mac for mac in macs if not _is_randomized(mac)}
-    return macs
+        return {mac for mac in router_data.wifi if not _is_randomized(mac)}
+    return router_data.wifi
 
 
 def _router_names(
     router_data: RouterData, options: Mapping[str, Any]
 ) -> dict[str, str]:
     """Return the names given to the router, now or when last saved."""
-    return options.get(CONF_DEVICE_NAMES, {}) | {
-        mac: lease.hostname
-        for mac, lease in router_data.leases.items()
-        if lease.hostname
-    }
+    return options.get(CONF_DEVICE_NAMES, {}) | router_data.names
 
 
 def _add_names(
@@ -177,9 +172,6 @@ def _options_schema(
                 default=options.get(CONF_IGNORE_RANDOMIZED, False),
             ): BooleanSelector(),
             vol.Required(
-                CONF_INCLUDE_LAN, default=options.get(CONF_INCLUDE_LAN, False)
-            ): BooleanSelector(),
-            vol.Required(
                 CONF_SCAN_INTERVAL,
                 default=options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
             ): _seconds(10),
@@ -220,7 +212,7 @@ class FGWConfigFlow(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         """Initialize the flow."""
         self._data: dict[str, Any] = {}
-        self._router_data = RouterData(set(), {})
+        self._router_data = RouterData()
         self._shown_options: Mapping[str, Any] = {}
 
     @staticmethod
@@ -230,11 +222,13 @@ class FGWConfigFlow(ConfigFlow, domain=DOMAIN):
         return FGWOptionsFlow()
 
     async def _async_try_connect(
-        self, data: Mapping[str, Any], known_leases: dict[str, Lease] | None = None
+        self, data: Mapping[str, Any], *, read_names: bool = False
     ) -> dict[str, str]:
         """Read the devices from the router, and return any form errors."""
         try:
-            self._router_data = await async_read_router(self.hass, data, known_leases)
+            self._router_data = await async_read_router(
+                self.hass, data, read_names=read_names
+            )
         except InvalidAuth:
             return {"base": "invalid_auth"}
         except CannotConnect:
@@ -248,7 +242,7 @@ class FGWConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             self._async_abort_entries_match({CONF_HOST: user_input[CONF_HOST]})
-            errors = await self._async_try_connect(user_input)
+            errors = await self._async_try_connect(user_input, read_names=True)
             if not errors:
                 self._data = user_input
                 return await self.async_step_devices()
@@ -294,7 +288,7 @@ class FGWConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             self._async_abort_entries_match({CONF_HOST: user_input[CONF_HOST]})
-            errors = await self._async_try_connect(user_input, {})
+            errors = await self._async_try_connect(user_input)
             if not errors:
                 return self.async_update_reload_and_abort(entry, data=user_input)
 
@@ -322,7 +316,7 @@ class FGWConfigFlow(ConfigFlow, domain=DOMAIN):
         entry = self._get_reauth_entry()
         errors: dict[str, str] = {}
         if user_input is not None:
-            errors = await self._async_try_connect({**entry.data, **user_input}, {})
+            errors = await self._async_try_connect({**entry.data, **user_input})
             if not errors:
                 return self.async_update_reload_and_abort(
                     entry, data_updates=user_input
@@ -341,40 +335,59 @@ class FGWConfigFlow(ConfigFlow, domain=DOMAIN):
 class FGWOptionsFlow(OptionsFlowWithReload):
     """Handle changing the tracked devices and polling settings."""
 
-    _router_data: RouterData
-    _shown_options: Mapping[str, Any]
+    def __init__(self) -> None:
+        """Initialize the flow."""
+        self._router_data = RouterData()
+        self._read_task: asyncio.Task[None] | None = None
+        self._read_errors: dict[str, str] = {}
+        self._shown_options: Mapping[str, Any] = {}
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Show the options form."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
+        """Show a message while reading the router, as that takes a while."""
+        if self._read_task is None:
+            self._read_task = self.hass.async_create_task(self._async_read_router())
+        if not self._read_task.done():
+            return self.async_show_progress(
+                step_id="init",
+                progress_action="read_router",
+                progress_task=self._read_task,
+            )
+        return self.async_show_progress_done(next_step_id="devices")
+
+    async def _async_read_router(self) -> None:
+        """Read the devices and their names from the router."""
+        try:
+            self._router_data = await async_read_router(
+                self.hass, self.config_entry.data, read_names=True
+            )
+        except (CannotConnect, InvalidAuth):
+            # Settings can still be changed, and devices typed in or removed
+            self._read_errors = {"base": "cannot_connect"}
+
+    async def async_step_devices(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask which devices to track."""
+        options = self.config_entry.options
+        if user_input is None:
+            errors = self._read_errors
+            self._shown_options = options
+        else:
             errors = _validate_options(
                 user_input, self._router_data, self._shown_options
             )
             if not errors:
                 return self.async_create_entry(
-                    data=_add_names(
-                        user_input, self._router_data, self.config_entry.options
-                    )
+                    data=_add_names(user_input, self._router_data, options)
                 )
             self._shown_options = user_input | {
-                CONF_DEVICE_NAMES: self.config_entry.options.get(CONF_DEVICE_NAMES, {})
+                CONF_DEVICE_NAMES: options.get(CONF_DEVICE_NAMES, {})
             }
-        else:
-            try:
-                self._router_data = await async_read_router(
-                    self.hass, self.config_entry.data
-                )
-            except (CannotConnect, InvalidAuth):
-                # Settings can still be changed, and devices typed in or removed
-                self._router_data = RouterData(set(), {})
-                errors = {"base": "cannot_connect"}
-            self._shown_options = self.config_entry.options
 
         return self.async_show_form(
-            step_id="init",
+            step_id="devices",
             data_schema=_options_schema(
                 self.hass, self._router_data, self._shown_options
             ),

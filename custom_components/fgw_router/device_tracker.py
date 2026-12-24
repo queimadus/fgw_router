@@ -85,12 +85,6 @@ class FGWDevice(CoordinatorEntity[FGWCoordinator], RestoreEntity, ScannerEntity)
         return self.mac_address in self.coordinator.data
 
     @property
-    def ip_address(self) -> str | None:
-        """Return the IP address, only known if the DHCP table is being read."""
-        lease = self.coordinator.router_data.leases.get(self.mac_address)
-        return lease.ip_address or None if lease and self.is_connected else None
-
-    @property
     def entity_registry_enabled_default(self) -> bool:
         """Enable by default, as the user explicitly selected this device."""
         return True
