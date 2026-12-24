@@ -1,6 +1,9 @@
 """Device tracker for Wi-Fi clients of the MEO Fiber Gateway."""
 
-from homeassistant.components.device_tracker import ScannerEntity
+from homeassistant.components.device_tracker import (
+    DOMAIN as DEVICE_TRACKER_DOMAIN,
+    ScannerEntity,
+)
 from homeassistant.const import STATE_HOME
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
@@ -8,8 +11,9 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import slugify
 
-from .const import CONF_TRACKED_DEVICES
+from .const import CONF_DEVICE_NAMES, CONF_TRACKED_DEVICES
 from .coordinator import FGWConfigEntry, FGWCoordinator
 
 
@@ -27,7 +31,10 @@ async def async_setup_entry(
             registry.async_remove(entity.entity_id)
     _remove_untracked_devices(hass, entry, tracked)
 
-    async_add_entities(FGWDevice(entry.runtime_data, mac) for mac in tracked)
+    names = entry.options.get(CONF_DEVICE_NAMES, {})
+    async_add_entities(
+        FGWDevice(entry.runtime_data, mac, names.get(mac)) for mac in tracked
+    )
 
 
 @callback
@@ -53,13 +60,16 @@ def _remove_untracked_devices(
 class FGWDevice(CoordinatorEntity[FGWCoordinator], RestoreEntity, ScannerEntity):
     """A Wi-Fi client of the router. Its MAC address is also its unique ID."""
 
-    def __init__(self, coordinator: FGWCoordinator, mac: str) -> None:
+    def __init__(self, coordinator: FGWCoordinator, mac: str, name: str | None) -> None:
         """Initialize the tracked device."""
         super().__init__(coordinator)
         self._attr_mac_address = mac
-        self._attr_name = mac.upper()
+        self._attr_hostname = name
+        self._attr_name = name or mac.upper()
+        # Base the ID on the address, as names can change or be missing
+        self.entity_id = f"{DEVICE_TRACKER_DOMAIN}.{slugify(mac)}"
         self._attr_device_info = DeviceInfo(
-            connections={(dr.CONNECTION_NETWORK_MAC, mac)}, name=mac.upper()
+            connections={(dr.CONNECTION_NETWORK_MAC, mac)}, name=self._attr_name
         )
 
     async def async_added_to_hass(self) -> None:

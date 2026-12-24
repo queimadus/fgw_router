@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect to the router",
-        "description": "Telnet must be enabled on the router. Unless you changed them, the username and password are both `meo`.",
+        "description": "Telnet must be enabled on the router. Unless you changed them, the username and password are both `meo`.\n\nConnecting can take over 10 seconds, because the names of the devices are read too.",
         "data": {
           "host": "Host",
           "port": "Port",
@@ -20,7 +20,7 @@
           "consider_home": "Consider home"
         },
         "data_description": {
-          "tracked_devices": "Pick from the connected devices, or type the MAC address of a device that is currently offline. Removing a device from this list deletes its entity.",
+          "tracked_devices": "Pick from the listed devices, or type the MAC address of another one. Removing a device from this list deletes its entity.\n\nEach tracker gets the name that the device gave to the router, or its MAC address if there is none. Names are saved when you submit this form. If a device changes its name later, open the options and submit again. Names you set yourself in Home Assistant are kept.",
           "ignore_randomized": "Leave randomized (private) MAC addresses out of the list. Many phones use one by default, so they will be left out too unless you turn that off for your Wi-Fi network on the phone. Devices already selected are kept.",
           "consider_home": "How long to wait before marking a device as away after it was last seen."
         }
@@ -57,7 +57,7 @@
   },
   "options": {
     "step": {
-      "init": {
+      "devices": {
         "title": "Devices to track",
         "data": {
           "tracked_devices": "Tracked devices",
@@ -66,13 +66,17 @@
           "consider_home": "Consider home"
         },
         "data_description": {
-          "tracked_devices": "Pick from the connected devices, or type the MAC address of a device that is currently offline. Removing a device from this list deletes its entity.",
+          "tracked_devices": "Pick from the listed devices, or type the MAC address of another one. Removing a device from this list deletes its entity.\n\nEach tracker gets the name that the device gave to the router, or its MAC address if there is none. Names are saved when you submit this form. If a device changes its name later, open the options and submit again. Names you set yourself in Home Assistant are kept.",
           "ignore_randomized": "Leave randomized (private) MAC addresses out of the list. Many phones use one by default, so they will be left out too unless you turn that off for your Wi-Fi network on the phone. Devices already selected are kept.",
           "consider_home": "How long to wait before marking a device as away after it was last seen."
         }
       }
     },
+    "progress": {
+      "read_router": "Reading the devices and their names from the router. This can take over 10 seconds."
+    },
     "error": {
+      "cannot_connect": "The router could not be read, so only the devices that are already selected are listed. You can still change the settings.",
       "invalid_mac": "Enter MAC addresses like AA:BB:CC:DD:EE:FF.",
       "list_updated": "The device list was updated. Review your selection and submit again."
     }

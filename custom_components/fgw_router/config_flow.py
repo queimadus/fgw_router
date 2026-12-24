@@ -1,5 +1,6 @@
 """Config and options flows for the MEO Fiber Gateway integration."""
 
+import asyncio
 from collections.abc import Mapping
 import re
 from typing import Any
@@ -38,6 +39,7 @@ from homeassistant.helpers.selector import (
 
 from .const import (
     CONF_CONSIDER_HOME,
+    CONF_DEVICE_NAMES,
     CONF_IGNORE_RANDOMIZED,
     CONF_TRACKED_DEVICES,
     DEFAULT_CONSIDER_HOME,
@@ -47,7 +49,8 @@ from .const import (
     DEFAULT_USERNAME,
     DOMAIN,
 )
-from .router import CannotConnect, InvalidAuth, get_connected_devices
+from .coordinator import async_read_router
+from .router import CannotConnect, InvalidAuth, RouterData
 
 _MAC_REGEX = re.compile(r"([0-9a-f]{2}:){5}[0-9a-f]{2}")
 
@@ -91,7 +94,9 @@ def _known_names(hass: HomeAssistant) -> dict[str, str]:
         for device in dr.async_entries_for_config_entry(
             device_registry, entry.entry_id
         ):
-            name = device.name_by_user or device.name
+            name = device.name_by_user
+            if entry.domain != DOMAIN:
+                name = name or device.name
             for kind, value in device.connections:
                 mac = dr.format_mac(value)
                 # Skip devices that are merely named after their MAC address
@@ -112,18 +117,41 @@ def _is_randomized(mac: str) -> bool:
     return bool(int(mac[:2], 16) & 0b10)
 
 
+def _selectable(router_data: RouterData, options: Mapping[str, Any]) -> set[str]:
+    """Return the devices to list with the given options."""
+    if options.get(CONF_IGNORE_RANDOMIZED, False):
+        return {mac for mac in router_data.wifi if not _is_randomized(mac)}
+    return router_data.wifi
+
+
+def _router_names(
+    router_data: RouterData, options: Mapping[str, Any]
+) -> dict[str, str]:
+    """Return the names given to the router, now or when last saved."""
+    return options.get(CONF_DEVICE_NAMES, {}) | router_data.names
+
+
+def _add_names(
+    user_input: dict[str, Any], router_data: RouterData, previous: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Return the options to save, with the names of the selected devices."""
+    names = _router_names(router_data, previous)
+    return user_input | {
+        CONF_DEVICE_NAMES: {
+            mac: names[mac] for mac in user_input[CONF_TRACKED_DEVICES] if mac in names
+        }
+    }
+
+
 @callback
 def _options_schema(
-    hass: HomeAssistant, connected: set[str], options: Mapping[str, Any]
+    hass: HomeAssistant, router_data: RouterData, options: Mapping[str, Any]
 ) -> vol.Schema:
     """Return the form to select devices, filled in with the given options."""
     tracked = options.get(CONF_TRACKED_DEVICES, [])
-    ignore_randomized = options.get(CONF_IGNORE_RANDOMIZED, False)
-    if ignore_randomized:
-        connected = {mac for mac in connected if not _is_randomized(mac)}
-    names = _known_names(hass)
+    names = _router_names(router_data, options) | _known_names(hass)
     choices = []
-    for mac in connected.union(tracked):
+    for mac in _selectable(router_data, options).union(tracked):
         name = names.get(mac, mac)
         label = mac.upper() if name.lower() == mac else f"{name} ({mac.upper()})"
         choices.append(SelectOptionDict(value=mac, label=label))
@@ -140,7 +168,8 @@ def _options_schema(
                 )
             ),
             vol.Required(
-                CONF_IGNORE_RANDOMIZED, default=ignore_randomized
+                CONF_IGNORE_RANDOMIZED,
+                default=options.get(CONF_IGNORE_RANDOMIZED, False),
             ): BooleanSelector(),
             vol.Required(
                 CONF_SCAN_INTERVAL,
@@ -155,11 +184,11 @@ def _options_schema(
 
 
 def _validate_options(
-    user_input: dict[str, Any], connected: set[str], ignored_randomized: bool
+    user_input: dict[str, Any], router_data: RouterData, shown: Mapping[str, Any]
 ) -> dict[str, str]:
     """Normalize the MAC addresses in place, and return any form errors.
 
-    ignored_randomized is the setting that the submitted form was shown with.
+    shown is the options that the submitted form was shown with.
     """
     # dict.fromkeys removes duplicates while keeping the order
     macs = list(
@@ -171,9 +200,8 @@ def _validate_options(
     if not all(_MAC_REGEX.fullmatch(mac) for mac in macs):
         return {CONF_TRACKED_DEVICES: "invalid_mac"}
     # The form can't update while it is open, so show it again with the new list
-    if user_input[CONF_IGNORE_RANDOMIZED] != ignored_randomized and any(
-        _is_randomized(mac) for mac in connected.difference(macs)
-    ):
+    changed = _selectable(router_data, user_input) ^ _selectable(router_data, shown)
+    if changed.difference(macs):
         return {"base": "list_updated"}
     return {}
 
@@ -184,8 +212,8 @@ class FGWConfigFlow(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         """Initialize the flow."""
         self._data: dict[str, Any] = {}
-        self._connected: set[str] = set()
-        self._ignored_randomized = False
+        self._router_data = RouterData()
+        self._shown_options: Mapping[str, Any] = {}
 
     @staticmethod
     @callback
@@ -193,15 +221,13 @@ class FGWConfigFlow(ConfigFlow, domain=DOMAIN):
         """Return the options flow."""
         return FGWOptionsFlow()
 
-    async def _async_try_connect(self, data: Mapping[str, Any]) -> dict[str, str]:
+    async def _async_try_connect(
+        self, data: Mapping[str, Any], *, read_names: bool = False
+    ) -> dict[str, str]:
         """Read the devices from the router, and return any form errors."""
         try:
-            self._connected = await self.hass.async_add_executor_job(
-                get_connected_devices,
-                data[CONF_HOST],
-                data[CONF_PORT],
-                data[CONF_USERNAME],
-                data[CONF_PASSWORD],
+            self._router_data = await async_read_router(
+                self.hass, data, read_names=read_names
             )
         except InvalidAuth:
             return {"base": "invalid_auth"}
@@ -216,7 +242,7 @@ class FGWConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             self._async_abort_entries_match({CONF_HOST: user_input[CONF_HOST]})
-            errors = await self._async_try_connect(user_input)
+            errors = await self._async_try_connect(user_input, read_names=True)
             if not errors:
                 self._data = user_input
                 return await self.async_step_devices()
@@ -236,17 +262,21 @@ class FGWConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             errors = _validate_options(
-                user_input, self._connected, self._ignored_randomized
+                user_input, self._router_data, self._shown_options
             )
             if not errors:
                 return self.async_create_entry(
-                    title="MEO Fiber Gateway", data=self._data, options=user_input
+                    title="MEO Fiber Gateway",
+                    data=self._data,
+                    options=_add_names(user_input, self._router_data, {}),
                 )
-            self._ignored_randomized = user_input[CONF_IGNORE_RANDOMIZED]
+            self._shown_options = user_input
 
         return self.async_show_form(
             step_id="devices",
-            data_schema=_options_schema(self.hass, self._connected, user_input or {}),
+            data_schema=_options_schema(
+                self.hass, self._router_data, self._shown_options
+            ),
             errors=errors,
         )
 
@@ -305,26 +335,61 @@ class FGWConfigFlow(ConfigFlow, domain=DOMAIN):
 class FGWOptionsFlow(OptionsFlowWithReload):
     """Handle changing the tracked devices and polling settings."""
 
-    _ignored_randomized: bool
+    def __init__(self) -> None:
+        """Initialize the flow."""
+        self._router_data = RouterData()
+        self._read_task: asyncio.Task[None] | None = None
+        self._read_errors: dict[str, str] = {}
+        self._shown_options: Mapping[str, Any] = {}
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Show the options form."""
-        # There is no runtime data if the router was unreachable since startup
-        coordinator = getattr(self.config_entry, "runtime_data", None)
-        connected = coordinator.data if coordinator else set()
+        """Show a message while reading the router, as that takes a while."""
+        if self._read_task is None:
+            self._read_task = self.hass.async_create_task(self._async_read_router())
+        if not self._read_task.done():
+            return self.async_show_progress(
+                step_id="init",
+                progress_action="read_router",
+                progress_task=self._read_task,
+            )
+        return self.async_show_progress_done(next_step_id="devices")
 
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            errors = _validate_options(user_input, connected, self._ignored_randomized)
+    async def _async_read_router(self) -> None:
+        """Read the devices and their names from the router."""
+        try:
+            self._router_data = await async_read_router(
+                self.hass, self.config_entry.data, read_names=True
+            )
+        except (CannotConnect, InvalidAuth):
+            # Settings can still be changed, and devices typed in or removed
+            self._read_errors = {"base": "cannot_connect"}
+
+    async def async_step_devices(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask which devices to track."""
+        options = self.config_entry.options
+        if user_input is None:
+            errors = self._read_errors
+            self._shown_options = options
+        else:
+            errors = _validate_options(
+                user_input, self._router_data, self._shown_options
+            )
             if not errors:
-                return self.async_create_entry(data=user_input)
+                return self.async_create_entry(
+                    data=_add_names(user_input, self._router_data, options)
+                )
+            self._shown_options = user_input | {
+                CONF_DEVICE_NAMES: options.get(CONF_DEVICE_NAMES, {})
+            }
 
-        options = user_input or self.config_entry.options
-        self._ignored_randomized = options.get(CONF_IGNORE_RANDOMIZED, False)
         return self.async_show_form(
-            step_id="init",
-            data_schema=_options_schema(self.hass, connected, options),
+            step_id="devices",
+            data_schema=_options_schema(
+                self.hass, self._router_data, self._shown_options
+            ),
             errors=errors,
         )
