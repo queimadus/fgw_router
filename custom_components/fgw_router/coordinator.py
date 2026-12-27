@@ -1,7 +1,9 @@
 """Data update coordinator for the MEO Fiber Gateway integration."""
 
+from collections.abc import Mapping
 from datetime import datetime, timedelta
 import logging
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
@@ -16,12 +18,30 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_CONSIDER_HOME, DEFAULT_CONSIDER_HOME, DEFAULT_SCAN_INTERVAL
-from .router import CannotConnect, InvalidAuth, get_connected_devices
+from .const import (
+    CONF_CONSIDER_HOME,
+    DEFAULT_CONSIDER_HOME,
+    DEFAULT_SCAN_INTERVAL,
+)
+from .router import CannotConnect, InvalidAuth, RouterData, get_router_data
 
 _LOGGER = logging.getLogger(__name__)
 
 type FGWConfigEntry = ConfigEntry[FGWCoordinator]
+
+
+async def async_read_router(
+    hass: HomeAssistant, data: Mapping[str, Any], *, read_names: bool = False
+) -> RouterData:
+    """Read the connected devices and, optionally, their names, which is slow."""
+    return await hass.async_add_executor_job(
+        get_router_data,
+        data[CONF_HOST],
+        data[CONF_PORT],
+        data[CONF_USERNAME],
+        data[CONF_PASSWORD],
+        read_names,
+    )
 
 
 class FGWCoordinator(DataUpdateCoordinator[set[str]]):
@@ -50,15 +70,8 @@ class FGWCoordinator(DataUpdateCoordinator[set[str]]):
 
     async def _async_update_data(self) -> set[str]:
         """Fetch the connected devices from the router."""
-        data = self.config_entry.data
         try:
-            connected = await self.hass.async_add_executor_job(
-                get_connected_devices,
-                data[CONF_HOST],
-                data[CONF_PORT],
-                data[CONF_USERNAME],
-                data[CONF_PASSWORD],
-            )
+            router_data = await async_read_router(self.hass, self.config_entry.data)
         except InvalidAuth as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except CannotConnect as err:
@@ -88,7 +101,7 @@ class FGWCoordinator(DataUpdateCoordinator[set[str]]):
             mac: seen
             for mac, seen in self._last_seen.items()
             if now - seen < self._consider_home
-        } | dict.fromkeys(connected, now)
+        } | dict.fromkeys(router_data.wifi, now)
         return set(self._last_seen)
 
     @callback

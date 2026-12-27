@@ -3,6 +3,7 @@
 DOMAIN = "fgw_router"
 
 CONF_CONSIDER_HOME = "consider_home"
+CONF_DEVICE_NAMES = "device_names"
 CONF_IGNORE_RANDOMIZED = "ignore_randomized"
 CONF_TRACKED_DEVICES = "tracked_devices"
 

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Ligar ao router",
-        "description": "O telnet tem de estar ativo no router. Se não os alterou, o nome de utilizador e a palavra-passe são ambos `meo`.",
+        "description": "O telnet tem de estar ativo no router. Se não os alterou, o nome de utilizador e a palavra-passe são ambos `meo`.\n\nA ligação pode demorar mais de 10 segundos, porque os nomes dos dispositivos também são lidos.",
         "data": {
           "host": "Endereço",
           "port": "Porta",
@@ -20,7 +20,7 @@
           "consider_home": "Considerar em casa"
         },
         "data_description": {
-          "tracked_devices": "Escolha entre os dispositivos ligados ou escreva o endereço MAC de um dispositivo que não esteja ligado neste momento. Ao retirar um dispositivo desta lista, a respetiva entidade é eliminada.",
+          "tracked_devices": "Escolha entre os dispositivos apresentados ou escreva o endereço MAC de outro. Ao retirar um dispositivo desta lista, a respetiva entidade é eliminada.\n\nCada entidade recebe o nome que o dispositivo indicou ao router ou, se não houver, o endereço MAC. Os nomes são guardados ao submeter este formulário. Se um dispositivo mudar de nome mais tarde, abra as opções e submeta novamente. Os nomes que definir no Home Assistant são mantidos.",
           "ignore_randomized": "Não mostrar na lista os endereços MAC aleatórios (privados). Muitos telemóveis usam um por predefinição e, por isso, também não aparecem, a menos que desative essa opção no telemóvel para a sua rede Wi-Fi. Os dispositivos já selecionados são mantidos.",
           "consider_home": "Tempo de espera, desde a última deteção, até marcar um dispositivo como ausente."
         }
@@ -57,7 +57,7 @@
   },
   "options": {
     "step": {
-      "init": {
+      "devices": {
         "title": "Dispositivos a seguir",
         "data": {
           "tracked_devices": "Dispositivos a seguir",
@@ -66,13 +66,17 @@
           "consider_home": "Considerar em casa"
         },
         "data_description": {
-          "tracked_devices": "Escolha entre os dispositivos ligados ou escreva o endereço MAC de um dispositivo que não esteja ligado neste momento. Ao retirar um dispositivo desta lista, a respetiva entidade é eliminada.",
+          "tracked_devices": "Escolha entre os dispositivos apresentados ou escreva o endereço MAC de outro. Ao retirar um dispositivo desta lista, a respetiva entidade é eliminada.\n\nCada entidade recebe o nome que o dispositivo indicou ao router ou, se não houver, o endereço MAC. Os nomes são guardados ao submeter este formulário. Se um dispositivo mudar de nome mais tarde, abra as opções e submeta novamente. Os nomes que definir no Home Assistant são mantidos.",
           "ignore_randomized": "Não mostrar na lista os endereços MAC aleatórios (privados). Muitos telemóveis usam um por predefinição e, por isso, também não aparecem, a menos que desative essa opção no telemóvel para a sua rede Wi-Fi. Os dispositivos já selecionados são mantidos.",
           "consider_home": "Tempo de espera, desde a última deteção, até marcar um dispositivo como ausente."
         }
       }
     },
+    "progress": {
+      "read_router": "A ler os dispositivos e os respetivos nomes do router. Pode demorar mais de 10 segundos."
+    },
     "error": {
+      "cannot_connect": "Não foi possível ler os dados do router, por isso só são apresentados os dispositivos já selecionados. Pode alterar as definições na mesma.",
       "invalid_mac": "Introduza endereços MAC no formato AA:BB:CC:DD:EE:FF.",
       "list_updated": "A lista de dispositivos foi atualizada. Reveja a seleção e submeta novamente."
     }
