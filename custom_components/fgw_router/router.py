@@ -1,7 +1,7 @@
 """Telnet client for Altice/MEO Fiber Gateway routers."""
 
 import contextlib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import logging
 import re
 import telnetlib
@@ -142,12 +142,18 @@ def _read_leases(telnet: telnetlib.Telnet) -> tuple[dict[str, Lease], bool]:
         # A device can stay marked as active after its lease has expired. Static
         # entries, used if the router's DHCP server is off, don't have a lease.
         expired = kind.upper() == "DHCP" and expires == "0 seconds"
-        leases[_normalize(mac)] = Lease(
+        lease = Lease(
             name=name,
             ip_address=ip_address,
             port=port,
             active=active.upper() == "TRUE" and not expired,
         )
+        if other := leases.get(_normalize(mac)):
+            # If a device is listed twice, prefer the active entry, and any name
+            if other.active and not lease.active:
+                lease, other = other, lease
+            lease = replace(lease, name=lease.name or other.name)
+        leases[_normalize(mac)] = lease
     return leases, complete
 
 

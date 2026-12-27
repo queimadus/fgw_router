@@ -34,8 +34,14 @@ Everything is managed from the Home Assistant UI, in `Settings > Devices & servi
 - **Include wired devices and other access points:** off by default, so only devices on the router's
   own Wi-Fi are tracked. Tick this option to also track devices that are connected by cable, through
   a MEO extender or through another access point on the same network. The trackers then also show
-  the IP address. The router has to run a slow command on every update for this, so increase the
-  update interval if that causes problems.
+  the IP address.
+  - How soon a device on another access point shows as away also depends on that access point. It can
+    take 10 minutes or more after leaving.
+  - If another integration already tracks the same access points, you may not need this option. A
+    person with both trackers stays home until both show the device as away.
+  - The router has to run a slow command on every update for this, so increase the update interval if
+    that causes problems. If you do, keep `Consider home` at least three times as long as the update
+    interval. Otherwise, a failed update or two can make all trackers unavailable.
 - **Rename a device or change its icon:** open its entity's settings.
 - **Change the host or credentials:** choose `Reconfigure` from the integration's menu.
 - **Remove:** choose `Delete` from the integration's menu.
