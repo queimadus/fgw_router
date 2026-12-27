@@ -4,19 +4,13 @@ Home Assistant device_tracker implementation for Altice Fiber Gateway GR241AG
 <img src="images/router.jpeg" alt="MEO Fiber Gateway router" height="300">
 
 ### Installation
-It's recommended to install this via [HACS](https://github.com/custom-components/hacs).
-It isn't part of the defaults but you can add it by going to:
 
-`HACS > Integrations > Custom repositories (on the top-right corner 3 dots)`
+Install it from the Home Assistant Marketplace, available since Home Assistant 2026.11:
 
-and adding:
-
-Repository:<br/>
-`queimadus/fgw_router`<br/>
-Category:<br/>
-`Integration`
-
-Restart Home Assistant after installing. Requires Home Assistant 2025.8 or newer.
+1. Go to `Settings > Marketplace` and select `Add from link` in the top-right corner.
+2. Paste `https://github.com/queimadus/fgw_router` and select `Add`. If you haven't connected the
+   Marketplace to GitHub yet, it asks you to. Repositories added from a link require it.
+3. Search for `fgw_router`, open it and select `Install`.
 
 ### Configuration
 
