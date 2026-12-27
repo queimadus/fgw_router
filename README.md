@@ -37,6 +37,11 @@ Everything is managed from the Home Assistant UI, in `Settings > Devices & servi
   add the router or open the options, and saved when you submit. If a device changes its name
   later, open the options and submit again. Names you set yourself in Home Assistant are kept.
   Reading the names can take over 10 seconds.
+- **Include wired devices and other access points:** off by default, so only devices on the router's
+  own Wi-Fi are tracked. Tick this option to also track devices that are connected by cable, through
+  a MEO extender or through another access point on the same network. The trackers then also show
+  the IP address. The router has to run a slow command on every update for this, so increase the
+  update interval if that causes problems.
 - **Rename a device or change its icon:** open its entity's settings.
 - **Change the host or credentials:** choose `Reconfigure` from the integration's menu.
 - **Remove:** choose `Delete` from the integration's menu.
