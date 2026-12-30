@@ -16,13 +16,15 @@
         "data": {
           "tracked_devices": "Tracked devices",
           "ignore_randomized": "Ignore randomized hardware addresses",
+          "include_lan": "Include wired devices and other access points",
           "scan_interval": "Update interval",
           "consider_home": "Consider home"
         },
         "data_description": {
           "tracked_devices": "Pick from the listed devices, or type the MAC address of another one. Removing a device from this list deletes its entity.\n\nEach tracker gets the name that the device gave to the router, or its MAC address if there is none. Names are saved when you submit this form. If a device changes its name later, open the options and submit again. Names you set yourself in Home Assistant are kept.",
           "ignore_randomized": "Leave randomized (private) MAC addresses out of the list. Many phones use one by default, so they will be left out too unless you turn that off for your Wi-Fi network on the phone. Devices already selected are kept.",
-          "consider_home": "How long to wait before marking a device as away after it was last seen."
+          "include_lan": "Also track devices that are connected by cable, through a MEO extender or through another access point on the same network.\n\nHow soon a device on another access point shows as away also depends on that access point. It can take 10 minutes or more after leaving. If another integration already tracks the same access points, you may not need this option.\n\nThis makes the router run a slow command on every update, instead of only when you open these options. If that causes problems, increase the update interval, or turn this off. Keep \"Consider home\" at least three times as long as the update interval.",
+          "consider_home": "How long to wait before marking a device as away after it was last seen. Keep this at least three times as long as the update interval, so that a failed update or two doesn't affect the trackers."
         }
       },
       "reconfigure": {
@@ -62,13 +64,15 @@
         "data": {
           "tracked_devices": "Tracked devices",
           "ignore_randomized": "Ignore randomized hardware addresses",
+          "include_lan": "Include wired devices and other access points",
           "scan_interval": "Update interval",
           "consider_home": "Consider home"
         },
         "data_description": {
           "tracked_devices": "Pick from the listed devices, or type the MAC address of another one. Removing a device from this list deletes its entity.\n\nEach tracker gets the name that the device gave to the router, or its MAC address if there is none. Names are saved when you submit this form. If a device changes its name later, open the options and submit again. Names you set yourself in Home Assistant are kept.",
           "ignore_randomized": "Leave randomized (private) MAC addresses out of the list. Many phones use one by default, so they will be left out too unless you turn that off for your Wi-Fi network on the phone. Devices already selected are kept.",
-          "consider_home": "How long to wait before marking a device as away after it was last seen."
+          "include_lan": "Also track devices that are connected by cable, through a MEO extender or through another access point on the same network.\n\nHow soon a device on another access point shows as away also depends on that access point. It can take 10 minutes or more after leaving. If another integration already tracks the same access points, you may not need this option.\n\nThis makes the router run a slow command on every update, instead of only when you open these options. If that causes problems, increase the update interval, or turn this off. Keep \"Consider home\" at least three times as long as the update interval.",
+          "consider_home": "How long to wait before marking a device as away after it was last seen. Keep this at least three times as long as the update interval, so that a failed update or two doesn't affect the trackers."
         }
       }
     },

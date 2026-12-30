@@ -1,4 +1,4 @@
-"""Device tracker for Wi-Fi clients of the MEO Fiber Gateway."""
+"""Device tracker for the devices connected to the MEO Fiber Gateway."""
 
 from homeassistant.components.device_tracker import (
     DOMAIN as DEVICE_TRACKER_DOMAIN,
@@ -58,7 +58,7 @@ def _remove_untracked_devices(
 
 
 class FGWDevice(CoordinatorEntity[FGWCoordinator], RestoreEntity, ScannerEntity):
-    """A Wi-Fi client of the router. Its MAC address is also its unique ID."""
+    """A device connected to the router. Its MAC address is also its unique ID."""
 
     def __init__(self, coordinator: FGWCoordinator, mac: str, name: str | None) -> None:
         """Initialize the tracked device."""
@@ -83,6 +83,12 @@ class FGWDevice(CoordinatorEntity[FGWCoordinator], RestoreEntity, ScannerEntity)
     def is_connected(self) -> bool:
         """Return true if the device is considered home."""
         return self.mac_address in self.coordinator.data
+
+    @property
+    def ip_address(self) -> str | None:
+        """Return the IP address, if the DHCP table is being read."""
+        lease = self.coordinator.router_data.leases.get(self.mac_address)
+        return lease.ip_address or None if lease and self.is_connected else None
 
     @property
     def entity_registry_enabled_default(self) -> bool:

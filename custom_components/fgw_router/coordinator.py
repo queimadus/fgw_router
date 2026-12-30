@@ -20,6 +20,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_CONSIDER_HOME,
+    CONF_INCLUDE_LAN,
     DEFAULT_CONSIDER_HOME,
     DEFAULT_SCAN_INTERVAL,
 )
@@ -31,16 +32,16 @@ type FGWConfigEntry = ConfigEntry[FGWCoordinator]
 
 
 async def async_read_router(
-    hass: HomeAssistant, data: Mapping[str, Any], *, read_names: bool = False
+    hass: HomeAssistant, data: Mapping[str, Any], *, read_leases: bool = False
 ) -> RouterData:
-    """Read the connected devices and, optionally, their names, which is slow."""
+    """Read the Wi-Fi clients and, optionally, the DHCP table, which is slow."""
     return await hass.async_add_executor_job(
         get_router_data,
         data[CONF_HOST],
         data[CONF_PORT],
         data[CONF_USERNAME],
         data[CONF_PASSWORD],
-        read_names,
+        read_leases,
     )
 
 
@@ -48,6 +49,7 @@ class FGWCoordinator(DataUpdateCoordinator[set[str]]):
     """Poll the router. The data is the set of MAC addresses considered home."""
 
     config_entry: FGWConfigEntry
+    router_data: RouterData
 
     def __init__(self, hass: HomeAssistant, entry: FGWConfigEntry) -> None:
         """Initialize the coordinator."""
@@ -64,6 +66,7 @@ class FGWCoordinator(DataUpdateCoordinator[set[str]]):
         self._consider_home = timedelta(
             seconds=options.get(CONF_CONSIDER_HOME, DEFAULT_CONSIDER_HOME)
         )
+        self._include_lan = options.get(CONF_INCLUDE_LAN, False)
         self._last_seen: dict[str, datetime] = {}
         self._last_success: datetime | None = None
         self._poll_failed = False
@@ -71,7 +74,11 @@ class FGWCoordinator(DataUpdateCoordinator[set[str]]):
     async def _async_update_data(self) -> set[str]:
         """Fetch the connected devices from the router."""
         try:
-            router_data = await async_read_router(self.hass, self.config_entry.data)
+            router_data = await async_read_router(
+                self.hass, self.config_entry.data, read_leases=self._include_lan
+            )
+            if self._include_lan and not router_data.leases_complete:
+                raise CannotConnect("Could not read the DHCP table")
         except InvalidAuth as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except CannotConnect as err:
@@ -86,6 +93,10 @@ class FGWCoordinator(DataUpdateCoordinator[set[str]]):
             raise UpdateFailed(str(err)) from err
 
         now = dt_util.utcnow()
+        self.router_data = router_data
+        connected = router_data.wifi
+        if self._include_lan:
+            connected = connected | router_data.lan
         if self._poll_failed and self._last_success is not None:
             # Don't count the outage as time away, so devices can reconnect.
             # Do count one interval, or devices that left could stay home for as
@@ -101,7 +112,7 @@ class FGWCoordinator(DataUpdateCoordinator[set[str]]):
             mac: seen
             for mac, seen in self._last_seen.items()
             if now - seen < self._consider_home
-        } | dict.fromkeys(router_data.wifi, now)
+        } | dict.fromkeys(connected, now)
         return set(self._last_seen)
 
     @callback

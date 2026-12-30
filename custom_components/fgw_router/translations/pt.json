@@ -16,13 +16,15 @@
         "data": {
           "tracked_devices": "Dispositivos a seguir",
           "ignore_randomized": "Ignorar endereços de hardware aleatórios",
+          "include_lan": "Incluir dispositivos por cabo e outros pontos de acesso",
           "scan_interval": "Intervalo de atualização",
           "consider_home": "Considerar em casa"
         },
         "data_description": {
           "tracked_devices": "Escolha entre os dispositivos apresentados ou escreva o endereço MAC de outro. Ao retirar um dispositivo desta lista, a respetiva entidade é eliminada.\n\nCada entidade recebe o nome que o dispositivo indicou ao router ou, se não houver, o endereço MAC. Os nomes são guardados ao submeter este formulário. Se um dispositivo mudar de nome mais tarde, abra as opções e submeta novamente. Os nomes que definir no Home Assistant são mantidos.",
           "ignore_randomized": "Não mostrar na lista os endereços MAC aleatórios (privados). Muitos telemóveis usam um por predefinição e, por isso, também não aparecem, a menos que desative essa opção no telemóvel para a sua rede Wi-Fi. Os dispositivos já selecionados são mantidos.",
-          "consider_home": "Tempo de espera, desde a última deteção, até marcar um dispositivo como ausente."
+          "include_lan": "Seguir também os dispositivos ligados por cabo, através de um extensor MEO ou de outro ponto de acesso na mesma rede.\n\nO tempo até um dispositivo ligado a outro ponto de acesso aparecer como ausente também depende desse ponto de acesso. Pode demorar 10 minutos ou mais após a saída. Se outra integração já segue os mesmos pontos de acesso, pode não precisar desta opção.\n\nFaz com que o router execute um comando lento em cada atualização, em vez de apenas ao abrir estas opções. Se causar problemas, aumente o intervalo de atualização ou desative esta opção. Mantenha \"Considerar em casa\" em pelo menos o triplo do intervalo de atualização.",
+          "consider_home": "Tempo de espera, desde a última deteção, até marcar um dispositivo como ausente. Mantenha este valor em pelo menos o triplo do intervalo de atualização, para que uma ou duas atualizações falhadas não afetem as entidades."
         }
       },
       "reconfigure": {
@@ -62,13 +64,15 @@
         "data": {
           "tracked_devices": "Dispositivos a seguir",
           "ignore_randomized": "Ignorar endereços de hardware aleatórios",
+          "include_lan": "Incluir dispositivos por cabo e outros pontos de acesso",
           "scan_interval": "Intervalo de atualização",
           "consider_home": "Considerar em casa"
         },
         "data_description": {
           "tracked_devices": "Escolha entre os dispositivos apresentados ou escreva o endereço MAC de outro. Ao retirar um dispositivo desta lista, a respetiva entidade é eliminada.\n\nCada entidade recebe o nome que o dispositivo indicou ao router ou, se não houver, o endereço MAC. Os nomes são guardados ao submeter este formulário. Se um dispositivo mudar de nome mais tarde, abra as opções e submeta novamente. Os nomes que definir no Home Assistant são mantidos.",
           "ignore_randomized": "Não mostrar na lista os endereços MAC aleatórios (privados). Muitos telemóveis usam um por predefinição e, por isso, também não aparecem, a menos que desative essa opção no telemóvel para a sua rede Wi-Fi. Os dispositivos já selecionados são mantidos.",
-          "consider_home": "Tempo de espera, desde a última deteção, até marcar um dispositivo como ausente."
+          "include_lan": "Seguir também os dispositivos ligados por cabo, através de um extensor MEO ou de outro ponto de acesso na mesma rede.\n\nO tempo até um dispositivo ligado a outro ponto de acesso aparecer como ausente também depende desse ponto de acesso. Pode demorar 10 minutos ou mais após a saída. Se outra integração já segue os mesmos pontos de acesso, pode não precisar desta opção.\n\nFaz com que o router execute um comando lento em cada atualização, em vez de apenas ao abrir estas opções. Se causar problemas, aumente o intervalo de atualização ou desative esta opção. Mantenha \"Considerar em casa\" em pelo menos o triplo do intervalo de atualização.",
+          "consider_home": "Tempo de espera, desde a última deteção, até marcar um dispositivo como ausente. Mantenha este valor em pelo menos o triplo do intervalo de atualização, para que uma ou duas atualizações falhadas não afetem as entidades."
         }
       }
     },

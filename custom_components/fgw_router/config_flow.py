@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import Mapping
+import logging
 import re
 from typing import Any
 
@@ -41,6 +42,7 @@ from .const import (
     CONF_CONSIDER_HOME,
     CONF_DEVICE_NAMES,
     CONF_IGNORE_RANDOMIZED,
+    CONF_INCLUDE_LAN,
     CONF_TRACKED_DEVICES,
     DEFAULT_CONSIDER_HOME,
     DEFAULT_HOST,
@@ -51,6 +53,8 @@ from .const import (
 )
 from .coordinator import async_read_router
 from .router import CannotConnect, InvalidAuth, RouterData
+
+_LOGGER = logging.getLogger(__name__)
 
 _MAC_REGEX = re.compile(r"([0-9a-f]{2}:){5}[0-9a-f]{2}")
 
@@ -117,11 +121,25 @@ def _is_randomized(mac: str) -> bool:
     return bool(int(mac[:2], 16) & 0b10)
 
 
+def _log_if_incomplete(router_data: RouterData) -> None:
+    """Log that names may be missing, as the forms can be used without them."""
+    if not router_data.leases_complete:
+        _LOGGER.warning("Could not read all device names from the router")
+
+
 def _selectable(router_data: RouterData, options: Mapping[str, Any]) -> set[str]:
     """Return the devices to list with the given options."""
+    # The Wi-Fi client list briefly omits some devices, so use both sources
+    macs = router_data.wifi | {
+        mac
+        for mac, lease in router_data.leases.items()
+        if lease.active and lease.on_router_wifi
+    }
+    if options.get(CONF_INCLUDE_LAN, False):
+        macs |= router_data.lan
     if options.get(CONF_IGNORE_RANDOMIZED, False):
-        return {mac for mac in router_data.wifi if not _is_randomized(mac)}
-    return router_data.wifi
+        return {mac for mac in macs if not _is_randomized(mac)}
+    return macs
 
 
 def _router_names(
@@ -170,6 +188,9 @@ def _options_schema(
             vol.Required(
                 CONF_IGNORE_RANDOMIZED,
                 default=options.get(CONF_IGNORE_RANDOMIZED, False),
+            ): BooleanSelector(),
+            vol.Required(
+                CONF_INCLUDE_LAN, default=options.get(CONF_INCLUDE_LAN, False)
             ): BooleanSelector(),
             vol.Required(
                 CONF_SCAN_INTERVAL,
@@ -222,13 +243,15 @@ class FGWConfigFlow(ConfigFlow, domain=DOMAIN):
         return FGWOptionsFlow()
 
     async def _async_try_connect(
-        self, data: Mapping[str, Any], *, read_names: bool = False
+        self, data: Mapping[str, Any], *, read_leases: bool = False
     ) -> dict[str, str]:
         """Read the devices from the router, and return any form errors."""
         try:
             self._router_data = await async_read_router(
-                self.hass, data, read_names=read_names
+                self.hass, data, read_leases=read_leases
             )
+            if read_leases:
+                _log_if_incomplete(self._router_data)
         except InvalidAuth:
             return {"base": "invalid_auth"}
         except CannotConnect:
@@ -242,7 +265,7 @@ class FGWConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             self._async_abort_entries_match({CONF_HOST: user_input[CONF_HOST]})
-            errors = await self._async_try_connect(user_input, read_names=True)
+            errors = await self._async_try_connect(user_input, read_leases=True)
             if not errors:
                 self._data = user_input
                 return await self.async_step_devices()
@@ -360,8 +383,9 @@ class FGWOptionsFlow(OptionsFlowWithReload):
         """Read the devices and their names from the router."""
         try:
             self._router_data = await async_read_router(
-                self.hass, self.config_entry.data, read_names=True
+                self.hass, self.config_entry.data, read_leases=True
             )
+            _log_if_incomplete(self._router_data)
         except (CannotConnect, InvalidAuth):
             # Settings can still be changed, and devices typed in or removed
             self._read_errors = {"base": "cannot_connect"}
